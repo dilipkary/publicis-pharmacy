@@ -1,0 +1,28 @@
+# Build output
+bin/
+obj/
+
+# User settings
+*.user
+*.suo
+*.userosscache
+
+# Data files (generated at runtime by JSON data store)
+Data/medicines.json
+Data/sales.json
+Data/users.json
+
+# Published output
+publish/
+out/
+
+# wwwroot (React build copied here in single-server mode)
+wwwroot/
+
+# OS
+.DS_Store
+
+# IDE
+.vs/
+.vscode/
+.idea/

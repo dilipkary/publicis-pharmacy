@@ -1,0 +1,55 @@
+services:
+  # ── MS SQL Server ──
+  sqlserver:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    container_name: pharmacy-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Pharmacy@Strong123}"
+    ports:
+      - "1434:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/1433'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  # ── .NET API ──
+  api:
+    build:
+      context: ./PharmacyApi
+      dockerfile: Dockerfile
+    container_name: pharmacy-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DataStore__Type: "Sql"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=ABCPharmacy;User Id=sa;Password=${SA_PASSWORD:-Pharmacy@Strong123};TrustServerCertificate=True"
+      Jwt__Key: "${JWT_KEY:-ABCPharmacy_SuperSecret_Key_2025_MinLength32Chars}"
+      Jwt__Issuer: "ABCPharmacy"
+      Jwt__Audience: "ABCPharmacyClient"
+      Jwt__ExpirationMinutes: "480"
+    ports:
+      - "5251:8080"
+    volumes:
+      - apidata:/app/Data
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  # ── React Frontend ──
+  client:
+    build:
+      context: ./pharmacy-client
+      dockerfile: Dockerfile
+    container_name: pharmacy-client
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+volumes:
+  sqldata:
+  apidata:
